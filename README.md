@@ -27,6 +27,7 @@ docker compose up -d
 | `docker compose restart` | Restart n8n |
 | `docker compose logs -f` | Follow logs |
 | `docker compose pull` | Pull latest image |
+| `./backup.sh` | Create timestamped backup of n8n data (keeps last 7) |
 
 ## Data Persistence
 
@@ -36,6 +37,7 @@ All n8n data (workflows, credentials, executions) is stored in the Docker volume
 - **Survives `docker compose down`**: ✅
 - **Survives `docker compose down -v`**: ❌ (volumes removed)
 - **Backup**: `docker run --rm -v n8n_data:/data -v $(pwd):/backup alpine tar czf /backup/n8n-backup.tar.gz -C /data .`
+- **Automated backup**: Use `./backup.sh` (creates timestamped backups, keeps last 7)
 
 ## Environment Variables
 
@@ -120,7 +122,7 @@ For production workloads, use Render's managed PostgreSQL:
 If Render doesn't use `docker-compose.yml` directly, create a `Dockerfile`:
 
 ```dockerfile
-FROM n8nio/n8n:1.82.2
+FROM n8nio/n8n:1.106.1
 
 # Render sets PORT env var, n8n uses N8N_PORT
 ENV N8N_PORT=5678
@@ -131,6 +133,25 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
 
 USER node
 ```
+
+## Production Hardening (Included)
+
+The `docker-compose.yml` includes several production-ready features:
+
+| Feature | Purpose |
+|---------|---------|
+| **Log rotation** (`max-size: 10m, max-file: 3`) | Prevents unbounded log growth filling disk |
+| **Graceful shutdown** (`stop_grace_period: 30s`) | Allows active executions to complete before container stops |
+| **Health check** on `/healthz` | Enables Render/container orchestration to detect unhealthy containers |
+| **Fixed internal port (5678)** | Avoids port mapping mismatch when changing host port via `N8N_PORT` |
+| **Configurable `N8N_SECURE_COOKIE`** | Works correctly on both HTTP (local) and HTTPS (Render) |
+
+### Render Free Tier Notes
+
+- **Spins down after 15 min inactivity** — first request after idle takes 30-60s
+- **Requires Persistent Disk** (Settings → Disks → Add Disk, mount `/home/node/.n8n`)
+- **No custom domains on free tier** — uses `*.onrender.com`
+- **512 MB RAM** — may struggle with large workflows; consider paid plan for production
 
 ## Troubleshooting
 
@@ -154,7 +175,7 @@ USER node
 
 The n8n version is pinned in `docker-compose.yml`:
 ```yaml
-image: n8nio/n8n:1.82.2
+image: n8nio/n8n:1.106.1
 ```
 
 Update deliberately by:

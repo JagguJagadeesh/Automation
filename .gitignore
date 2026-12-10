@@ -22,6 +22,7 @@ Thumbs.db
 # Backup files
 *.bak
 *.backup
+backups/
 
 # AI/IDE context
 .claude/

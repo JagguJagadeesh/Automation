@@ -1,23 +1,23 @@
-version: '3.8'
-
 services:
   n8n:
     image: n8nio/n8n:1.106.1
     container_name: n8n
     restart: unless-stopped
+    # Container always listens on 5678 internally; host port is configurable
     ports:
       - "${N8N_PORT:-5678}:5678"
     environment:
       # General
       - TZ=${TZ:-Asia/Kolkata}
       - N8N_HOST=${N8N_HOST:-localhost}
-      - N8N_PORT=${N8N_PORT:-5678}
+      # Internal container port fixed at 5678 (n8n default) to avoid port mapping mismatch
+      - N8N_PORT=5678
       - N8N_PROTOCOL=${N8N_PROTOCOL:-http}
       - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678/}
 
       # Security
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
-      - N8N_SECURE_COOKIE=false
+      - N8N_SECURE_COOKIE=${N8N_SECURE_COOKIE:-false}
 
       # Database (SQLite)
       - DB_TYPE=sqlite
@@ -28,12 +28,21 @@ services:
       - N8N_LOG_LEVEL=info
     volumes:
       - n8n_data:/home/node/.n8n
+    # Health check uses fixed internal port 5678
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:5678/healthz"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 10s
+    # Log rotation to prevent unbounded disk growth
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # Graceful shutdown - give n8n time to finish active executions
+    stop_grace_period: 30s
 
 volumes:
   n8n_data:
