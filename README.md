@@ -36,8 +36,9 @@ All n8n data (workflows, credentials, executions) is stored in the Docker volume
 - **Survives container restarts**: ✅
 - **Survives `docker compose down`**: ✅
 - **Survives `docker compose down -v`**: ❌ (volumes removed)
-- **Backup**: `docker run --rm -v n8n_data:/data -v $(pwd):/backup alpine tar czf /backup/n8n-backup.tar.gz -C /data .`
-- **Automated backup**: Use `./backup.sh` (creates timestamped backups, keeps last 7)
+- **Backup (Linux/macOS)**: `docker run --rm -v n8n_data:/data -v $(pwd):/backup alpine tar czf /backup/n8n-backup.tar.gz -C /data .`
+- **Backup (Windows Git Bash)**: `docker run --rm -v n8n_data:/data -v "$(cygpath -m "$(pwd)")":/backup alpine tar czf /backup/n8n-backup.tar.gz -C /data .`
+- **Automated backup (recommended)**: Use `./backup.sh` (creates timestamped backups, keeps last 7)
 
 ## Environment Variables
 
