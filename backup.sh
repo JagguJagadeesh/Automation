@@ -6,7 +6,8 @@
 set -euo pipefail
 
 BACKUP_NAME="${1:-n8n-backup-$(date +%Y%m%d-%H%M%S)}"
-BACKUP_DIR="$(pwd)/backups"
+export MSYS2_ARG_CONV_EXCL="*"
+BACKUP_DIR="$(cygpath -m "$(pwd)")/backups"
 VOLUME_NAME="n8n_data"
 
 # Create backup directory
